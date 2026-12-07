@@ -1,0 +1,23 @@
+// ___###________G
+// ___###___OOO___
+// _________OOO___
+// _OOO____###____
+// _OOO____###____
+// _____##________
+// _____##___###__
+// __OO______###__
+// __OO__##_______
+// R_____##_______
+
+TURN RIGHT
+MOVE 5
+TURN LEFT
+MOVE 2
+TURN 
+MOVE 4
+TURN LEFT
+MOVE 2
+TURN RIGHT
+MOVE 5
+TURN LEFT
+MOVE 5

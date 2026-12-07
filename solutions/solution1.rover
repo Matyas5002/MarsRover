@@ -1,0 +1,20 @@
+// Mars1 (12x9) megoldás
+REPEAT 4 {
+    IF BLOCKED_AHEAD {
+        TURN RIGHT
+        MOVE 2
+        TURN LEFT
+    } ELSE {
+        MOVE
+    }
+}
+MOVE 4
+TURN RIGHT
+MOVE 2
+TURN LEFT
+MOVE 4
+TURN RIGHT
+IF NOT AT_GOAL {
+    MOVE 4
+}
+STATUS

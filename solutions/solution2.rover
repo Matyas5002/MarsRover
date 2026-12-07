@@ -1,0 +1,20 @@
+// Mars2 (15x10) megoldás
+MOVE 4
+TURN RIGHT
+REPEAT 5 {
+    IF BLOCKED_AHEAD {
+        TURN LEFT
+        MOVE 3
+        TURN RIGHT
+    } ELSE {
+        MOVE
+    }
+}
+MOVE 4
+TURN LEFT
+MOVE 2
+TURN RIGHT
+IF NOT AT_GOAL {
+    MOVE 6
+}
+STATUS

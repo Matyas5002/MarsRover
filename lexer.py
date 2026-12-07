@@ -81,20 +81,20 @@ class Lexer:
                 self._advance()
                 continue
 
-            if ch.isdigit():
+            if "0" <= ch <= "9":
                 start_line, start_col = self.line, self.col
                 num_str = ""
-                while self.pos < length and self._peek().isdigit():
+                while self.pos < length and "0" <= self._peek() <= "9":
                     num_str += self._advance()
-                if self.pos < length and (self._peek().isalpha() or self._peek() == "_"):
+                if self.pos < length and (("a" <= self._peek() <= "z") or ("A" <= self._peek() <= "Z") or self._peek() == "_"):
                     raise LexicalError(start_line, start_col, f"Invalid number literal starting with '{num_str}'")
                 tokens.append(Token("NUMBER", num_str, start_line, start_col))
                 continue
 
-            if ch.isalpha() or ch == "_":
+            if ("a" <= ch <= "z") or ("A" <= ch <= "Z") or ch == "_":
                 start_line, start_col = self.line, self.col
                 ident = ""
-                while self.pos < length and (self._peek().isalnum() or self._peek() == "_"):
+                while self.pos < length and (("a" <= self._peek() <= "z") or ("A" <= self._peek() <= "Z") or ("0" <= self._peek() <= "9") or self._peek() == "_"):
                     ident += self._advance()
                 if ident in KEYWORDS:
                     tokens.append(Token(ident, ident, start_line, start_col))

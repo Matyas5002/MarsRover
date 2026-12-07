@@ -2,12 +2,18 @@ from dataclasses import dataclass
 from typing import List
 
 
-class LexicalError(Exception):
+class RoverError(Exception):
+    kind = "RoverError"
+
     def __init__(self, line: int, col: int, message: str):
         self.line = line
         self.col = col
         self.message = message
-        super().__init__(f"LexicalError at line {line}, col {col}: {message}")
+        super().__init__(f"{self.kind} at line {line}, col {col}: {message}")
+
+
+class LexicalError(RoverError):
+    kind = "LexicalError"
 
 
 KEYWORDS = {

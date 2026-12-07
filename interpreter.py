@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
+from lexer import RoverError
 from parser import (
     IfNode,
+    MAX_NESTING,
     MoveNode,
     ProgramNode,
     RepeatNode,
@@ -30,28 +32,20 @@ GOAL_CHAR = "\U000f023f"
 
 MAX_REPEAT = 1000
 MAX_MOVE_STEPS = 100
-MAX_NESTING = 20
 MAX_EXECUTION_STEPS = 1000
+MAX_TOTAL_OPERATIONS = 100000
 
 
 class MapError(Exception):
     pass
 
 
-class SemanticError(Exception):
-    def __init__(self, line: int, col: int, message: str):
-        self.line = line
-        self.col = col
-        self.message = message
-        super().__init__(f"SemanticError at line {line}, col {col}: {message}")
+class SemanticError(RoverError):
+    kind = "SemanticError"
 
 
-class RoverRuntimeError(Exception):
-    def __init__(self, line: int, col: int, message: str):
-        self.line = line
-        self.col = col
-        self.message = message
-        super().__init__(f"RuntimeError at line {line}, col {col}: {message}")
+class RoverRuntimeError(RoverError):
+    kind = "RuntimeError"
 
 
 @dataclass
@@ -180,14 +174,9 @@ def _parse_int(val: str, label: str) -> int:
 
 class SemanticChecker:
     def check(self, program: ProgramNode) -> None:
-        self._check_block(program.statements, depth=0)
+        self._check_block(program.statements)
 
-    def _check_block(self, stmts: List[StatementNode], depth: int) -> None:
-        if depth > MAX_NESTING:
-            line = stmts[0].line if stmts else 1
-            col = stmts[0].col if stmts else 1
-            raise SemanticError(line, col, f"Maximum block nesting depth ({MAX_NESTING}) exceeded")
-
+    def _check_block(self, stmts: List[StatementNode]) -> None:
         for stmt in stmts:
             if isinstance(stmt, MoveNode):
                 if stmt.steps < 1 or stmt.steps > MAX_MOVE_STEPS:
@@ -203,11 +192,11 @@ class SemanticChecker:
                         stmt.col,
                         f"REPEAT count must be between 1 and {MAX_REPEAT}, got {stmt.count}",
                     )
-                self._check_block(stmt.body, depth + 1)
+                self._check_block(stmt.body)
             elif isinstance(stmt, IfNode):
-                self._check_block(stmt.then_body, depth + 1)
+                self._check_block(stmt.then_body)
                 if stmt.else_body is not None:
-                    self._check_block(stmt.else_body, depth + 1)
+                    self._check_block(stmt.else_body)
 
 
 @dataclass
@@ -231,6 +220,7 @@ class Interpreter:
         self.y = rover_map.start_y
         self.direction = rover_map.start_dir
         self.steps_executed = 0
+        self.operations = 0
         self.on_step = on_step
 
     def run(self, program: ProgramNode) -> SimulationResult:
@@ -273,6 +263,15 @@ class Interpreter:
                 f"Execution step limit ({MAX_EXECUTION_STEPS}) exceeded",
             )
 
+    def _op_tick(self, line: int, col: int) -> None:
+        self.operations += 1
+        if self.operations > MAX_TOTAL_OPERATIONS:
+            raise RoverRuntimeError(
+                line,
+                col,
+                f"Operation limit ({MAX_TOTAL_OPERATIONS}) exceeded",
+            )
+
     def _notify(self, action: str) -> None:
         if self.on_step is not None:
             self.on_step(
@@ -286,6 +285,7 @@ class Interpreter:
     def _exec_block(self, stmts: List[StatementNode]) -> None:
         for stmt in stmts:
             if isinstance(stmt, MoveNode):
+                self._op_tick(stmt.line, stmt.col)
                 for _ in range(stmt.steps):
                     self._tick(stmt.line, stmt.col)
                     dx, dy = DIR_DELTAS[self.direction]
@@ -307,6 +307,7 @@ class Interpreter:
                     self._notify("MOVE")
 
             elif isinstance(stmt, TurnNode):
+                self._op_tick(stmt.line, stmt.col)
                 self._tick(stmt.line, stmt.col)
                 idx = DIRECTIONS.index(self.direction)
                 if stmt.direction == "LEFT":
@@ -316,11 +317,13 @@ class Interpreter:
                 self._notify(f"TURN {stmt.direction}")
 
             elif isinstance(stmt, StatusNode):
+                self._op_tick(stmt.line, stmt.col)
                 self._tick(stmt.line, stmt.col)
                 self._notify("STATUS")
 
             elif isinstance(stmt, RepeatNode):
                 for _ in range(stmt.count):
+                    self._op_tick(stmt.line, stmt.col)
                     self._exec_block(stmt.body)
 
             elif isinstance(stmt, IfNode):
@@ -336,8 +339,6 @@ class Interpreter:
             res = self._blocked_ahead()
         elif sensor == "AT_GOAL":
             res = self._at_goal()
-        else:
-            raise RoverRuntimeError(node.line, node.col, f"Unknown sensor '{sensor}'")
         return (not res) if node.condition.negated else res
 
     def _blocked_ahead(self) -> bool:

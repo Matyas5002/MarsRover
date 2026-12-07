@@ -1,14 +1,13 @@
 from dataclasses import dataclass
 from typing import List, Optional, Union
-from lexer import Token
+from lexer import RoverError, Token
 
 
-class RoverSyntaxError(Exception):
-    def __init__(self, line: int, col: int, message: str):
-        self.line = line
-        self.col = col
-        self.message = message
-        super().__init__(f"SyntaxError at line {line}, col {col}: {message}")
+class RoverSyntaxError(RoverError):
+    kind = "SyntaxError"
+
+
+MAX_NESTING = 20
 
 
 @dataclass
@@ -68,6 +67,7 @@ class Parser:
     def __init__(self, tokens: List[Token]):
         self.tokens = tokens
         self.pos = 0
+        self.depth = 0
 
     def _current(self) -> Token:
         return self.tokens[self.pos]
@@ -146,9 +146,18 @@ class Parser:
         return IfNode(condition=condition, then_body=then_body, else_body=else_body, line=tok.line, col=tok.col)
 
     def _parse_block(self) -> List[StatementNode]:
+        brace = self._current()
+        if self.depth >= MAX_NESTING:
+            raise RoverSyntaxError(
+                brace.line,
+                brace.col,
+                f"Maximum block nesting depth ({MAX_NESTING}) exceeded",
+            )
+        self.depth += 1
         self._consume("LBRACE")
         stmts = self._parse_stmt_list(stop_types={"RBRACE", "EOF"})
         self._consume("RBRACE")
+        self.depth -= 1
         return stmts
 
     def _parse_condition(self) -> ConditionNode:

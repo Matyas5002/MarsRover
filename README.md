@@ -49,20 +49,20 @@ Kézzel írt, LL(1)-szerű **rekurzív leszálló elemző** (`parser.py`), amely
 | Nemterminális | FIRST | FOLLOW |
 |---|---|---|
 | `program` | `STMT_START ∪ {EOF}` | `∅` |
-| `stmt_list` | `STMT_START ∪ {ε}` | `{EOF, }`}` |
-| `stmt` | `STMT_START` | `STMT_START ∪ {EOF, }`}` |
-| `move_stmt` | `{MOVE}` | `STMT_START ∪ {EOF, }`}` |
-| `opt_num` | `{NUMBER, ε}` | `STMT_START ∪ {EOF, }`}` |
-| `turn_stmt` | `{TURN}` | `STMT_START ∪ {EOF, }`}` |
-| `direction` | `{LEFT, RIGHT}` | `STMT_START ∪ {EOF, }`}` |
-| `repeat_stmt` | `{REPEAT}` | `STMT_START ∪ {EOF, }`}` |
-| `if_stmt` | `{IF}` | `STMT_START ∪ {EOF, }`}` |
-| `else_branch` | `{ELSE, ε}` | `STMT_START ∪ {EOF, }`}` |
-| `block` | `{ { }` | `STMT_START ∪ {EOF, }, ELSE}` |
-| `condition` | `{NOT, BLOCKED_AHEAD, AT_GOAL}` | `{ { }` |
+| `stmt_list` | `STMT_START ∪ {ε}` | `{EOF, RBRACE}` |
+| `stmt` | `STMT_START` | `STMT_START ∪ {EOF, RBRACE}` |
+| `move_stmt` | `{MOVE}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `opt_num` | `{NUMBER, ε}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `turn_stmt` | `{TURN}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `direction` | `{LEFT, RIGHT}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `repeat_stmt` | `{REPEAT}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `if_stmt` | `{IF}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `else_branch` | `{ELSE, ε}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `block` | `{LBRACE}` | `STMT_START ∪ {EOF, RBRACE, ELSE}` |
+| `condition` | `{NOT, BLOCKED_AHEAD, AT_GOAL}` | `{LBRACE}` |
 | `opt_not` | `{NOT, ε}` | `{BLOCKED_AHEAD, AT_GOAL}` |
-| `sensor` | `{BLOCKED_AHEAD, AT_GOAL}` | `{ { }` |
-| `status_stmt` | `{STATUS}` | `STMT_START ∪ {EOF, }`}` |
+| `status_stmt` | `{STATUS}` | `STMT_START ∪ {EOF, RBRACE}` |
+| `sensor` | `{BLOCKED_AHEAD, AT_GOAL}` | `{LBRACE}` |
 
 ---
 

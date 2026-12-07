@@ -165,6 +165,7 @@ A program hat fázison fut át:
 ...  (lépésenkénti ASCII animáció)
 [6/6] Evaluating result...
 SUCCESS: Rover reached the goal. (steps=25)
+A szemantikai ellenőrzés (SemanticChecker) futása a [3/6] Parsing fázis után, a [4/6] fázis előtt történik, és nincs saját előrehaladási sora.
 ```
 
 Mars2 pálya: `python3 main.py mars2 solutions/solution2.rover` → **SUCCESS (steps=29)**

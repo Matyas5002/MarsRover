@@ -210,61 +210,61 @@ A `tests/test_mars_rover.py` fájl összesen **55 automatizált tesztesetet** ta
 
 | # | Leírás | Bemenet (összefoglaló) | Elvárt eredmény | Tényleges eredmény |
 |---|---|---|---|---|
-| 01 | Egyszerű mozgás célba | `MOVE\nMOVE\nMOVE` | SUCCESS (3,0) | OK |
-| 02 | MOVE opcionális számmal | `MOVE 3` | SUCCESS (3,0) | OK |
-| 03 | TURN LEFT+RIGHT | `TURN RIGHT\nTURN RIGHT\nTURN LEFT` | dir=SOUTH | OK |
-| 04 | REPEAT ciklus | `REPEAT 3 { MOVE }` | SUCCESS, 3 lépés | OK |
-| 05 | IF BLOCKED_AHEAD + ELSE | blokk akadállyal | ELSE ág fut | OK |
-| 06 | IF NOT AT_GOAL (nincs ELSE) | feltételes mozgás | SUCCESS | OK |
-| 07 | Egymásba ágyazott REPEAT+IF | `REPEAT 3 { IF NOT BLOCKED_AHEAD { MOVE } }` | SUCCESS | OK |
-| 08 | Üres blokk + kommentek | `REPEAT 2 { } // ...` | SUCCESS | OK |
-| 09 | STATUS utasítás | `STATUS\nMOVE 3\nSTATUS` | SUCCESS, 5 lépés | OK |
-| 10 | Szikla/kráter ütközés | `MOVE\nTURN RIGHT\nMOVE` | FAIL (rock) | OK |
-| 11 | Pályaelhagyás | `TURN LEFT\nMOVE` | FAIL (map) | OK |
-| 12 | Lexikális: ismeretlen karakter | `MOVE @` | LexicalError col 6 | OK |
-| 13 | Lexikális: ismeretlen kulcsszó | `JUMP 2` | LexicalError | OK |
-| 14 | Lexikális: szám+betű keveredés | `MOVE 3abc` | LexicalError | OK |
-| 15 | Szintaktikai: hiányzó irány TURN után | `TURN` | SyntaxError | OK |
-| 16 | Szintaktikai: rossz irány | `TURN MOVE` | SyntaxError | OK |
-| 17 | Szintaktikai: REPEAT COUNT nélkül | `REPEAT { MOVE }` | SyntaxError | OK |
-| 18 | Szintaktikai: hiányzó `{` | `REPEAT 2 MOVE }` | SyntaxError | OK |
-| 19 | Szintaktikai: hiányzó `}` | `REPEAT 2 { MOVE` | SyntaxError | OK |
-| 20 | Szintaktikai: IF feltétel nélkül | `IF { MOVE }` | SyntaxError | OK |
-| 21 | Szintaktikai: ELSE IF nélkül | `ELSE { MOVE }` | SyntaxError | OK |
-| 22 | Szemantikai: REPEAT 0 | `REPEAT 0 { MOVE }` | SemanticError | OK |
-| 23 | Szemantikai: MOVE 0 | `MOVE 0` | SemanticError | OK |
-| 24 | Render: keret és irányfüggő robot | `render(0,0,"EAST")` | helyes keret+ikon | OK |
-| 25 | Animátor: ANSI diff-render | frame váltás | csak módosult cellák | OK |
-| 26 | Animátor: Ctrl+C visszaállítás | `KeyboardInterrupt` | a terminál helyreáll | OK |
-| 27 | Kitty scaler: méret mentés+visszaáll. | mock `kitten @ ls` | 14.5→22→14.5 | OK |
-| 28 | Kitty scaler: nem elérhető | kitten=None | hibaüzenet nélkül kihagyja | OK |
-| 29 | Kitty scaler: ls nem adja a font_size-t | hiányos ls JSON | fallback: `0` | OK |
-| 30 | Határ: MOVE 100 | `MOVE 100` | SemanticCheck sikeres | OK |
-| 31 | Határ: MOVE 101 | `MOVE 101` | SemanticError | OK |
-| 32 | Határ: REPEAT 1000 | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | OK |
-| 33 | Határ: REPEAT 1001 | `REPEAT 1001 { MOVE }` | SemanticError | OK |
-| 34 | Beágyazás: 20 szint | 20 szintű beágyazás | elfogadja, nincs hiba | OK |
-| 35 | Beágyazás: 21 szint | 21-es beágyazás | SyntaxError | OK |
-| 36 | Lépéskorlát: 1000 STATUS | 1000 STATUS | lépéskorlát hiba nélkül | OK |
-| 37 | Lépéskorlát túllépése | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | OK |
-| 38 | Műveletkorlát (üres REPEAT-ek) | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | OK |
-| 39 | Lexikális: Unicode-számjegy | `MOVE ²` | LexicalError col 6 | OK |
-| 40 | Lexikális: önálló `/` | `/` | LexicalError | OK |
-| 41 | Lexikális: kisbetűs kulcsszó | `move` | LexicalError | OK |
-| 42 | IF AT_GOAL + ELSE | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | OK |
-| 43 | IF NOT BLOCKED_AHEAD | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | OK |
-| 44 | BLOCKED_AHEAD a pálya szélén | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | OK |
-| 45 | load_map: hiányzó fejléc | ideiglenes fájl | MapError | OK |
-| 46 | load_map: hibás sorhossz | ideiglenes fájl | MapError | OK |
-| 47 | load_map: hibás sorszám | ideiglenes fájl | MapError | OK |
-| 48 | load_map: érvénytelen karakter | ideiglenes fájl | MapError | OK |
-| 49 | load_map: START akadályon | ideiglenes fájl | MapError | OK |
-| 50 | load_map: GOAL pályán kívül | ideiglenes fájl | MapError | OK |
-| 51 | load_map: érvénytelen irány | ideiglenes fájl | MapError | OK |
-| 52 | format_ast kimenet | kis program | pontos AST szöveg | OK |
-| 53 | CLI: mars1 + solution1 | `main.main([...])` | visszatérési kód 0 | OK |
-| 54 | CLI: mars2 + solution2 | `main.main([...])` | visszatérési kód 0 | OK |
-| 55 | CLI: hibás solution2_1 | `main.main([...])` | visszatérési kód 1 + SyntaxError | OK |
+| 01 | Egyszerű mozgás célba | `MOVE\nMOVE\nMOVE` | SUCCESS (3,0) | `SUCCESS, (3,0), 3 lépés` |
+| 02 | MOVE opcionális számmal | `MOVE 3` | SUCCESS (3,0) | `SUCCESS, (3,0), 3 lépés` |
+| 03 | TURN LEFT+RIGHT | `TURN RIGHT\nTURN RIGHT\nTURN LEFT` | dir=SOUTH | `FAIL, dir=SOUTH` |
+| 04 | REPEAT ciklus | `REPEAT 3 { MOVE }` | SUCCESS, 3 lépés | `SUCCESS, (3,0), 3 lépés` |
+| 05 | IF BLOCKED_AHEAD + ELSE | blokk akadállyal | ELSE ág fut | `FAIL, (0,2), dir=SOUTH` |
+| 06 | IF NOT AT_GOAL (nincs ELSE) | feltételes mozgás | SUCCESS | `SUCCESS, (3,0), 3 lépés` |
+| 07 | Egymásba ágyazott REPEAT+IF | `REPEAT 3 { IF NOT BLOCKED_AHEAD { MOVE } }` | SUCCESS | `SUCCESS, (3,0), 3 lépés` |
+| 08 | Üres blokk + kommentek | `REPEAT 2 { } // ...` | SUCCESS | `SUCCESS, (3,0), 3 lépés` |
+| 09 | STATUS utasítás | `STATUS\nMOVE 3\nSTATUS` | SUCCESS, 5 lépés | `SUCCESS, (3,0), 5 lépés` |
+| 10 | Szikla/kráter ütközés | `MOVE\nTURN RIGHT\nMOVE` | FAIL (rock) | `FAIL: Rover collided with rock (#) at (1, 1)` |
+| 11 | Pályaelhagyás | `TURN LEFT\nMOVE` | FAIL (map) | `FAIL: Rover left the map at (0, -1)` |
+| 12 | Lexikális: ismeretlen karakter | `MOVE @` | LexicalError col 6 | `LexicalError at line 1, col 6: Unexpected character '@'` |
+| 13 | Lexikális: ismeretlen kulcsszó | `JUMP 2` | LexicalError | `LexicalError at line 1, col 1: Unknown identifier or keyword 'JUMP'` |
+| 14 | Lexikális: szám+betű keveredés | `MOVE 3abc` | LexicalError | `LexicalError at line 1, col 6: Invalid number literal starting with '3'` |
+| 15 | Szintaktikai: hiányzó irány TURN után | `TURN` | SyntaxError | `SyntaxError at line 1, col 5: Expected 'LEFT' or 'RIGHT' after 'TURN', got 'EOF'` |
+| 16 | Szintaktikai: rossz irány | `TURN MOVE` | SyntaxError | `SyntaxError at line 1, col 6: Expected 'LEFT' or 'RIGHT' after 'TURN', got 'MOVE'` |
+| 17 | Szintaktikai: REPEAT COUNT nélkül | `REPEAT { MOVE }` | SyntaxError | `SyntaxError at line 1, col 8: Expected 'NUMBER', got 'LBRACE'` |
+| 18 | Szintaktikai: hiányzó `{` | `REPEAT 2 MOVE }` | SyntaxError | `SyntaxError at line 1, col 10: Expected 'LBRACE', got 'MOVE'` |
+| 19 | Szintaktikai: hiányzó `}` | `REPEAT 2 { MOVE` | SyntaxError | `SyntaxError at line 1, col 16: Expected 'RBRACE', got 'EOF'` |
+| 20 | Szintaktikai: IF feltétel nélkül | `IF { MOVE }` | SyntaxError | `SyntaxError at line 1, col 4: Expected condition sensor ('BLOCKED_AHEAD' or 'AT_GOAL'), got 'LBRACE'` |
+| 21 | Szintaktikai: ELSE IF nélkül | `ELSE { MOVE }` | SyntaxError | `SyntaxError at line 1, col 1: Unexpected token 'ELSE' in statement` |
+| 22 | Szemantikai: REPEAT 0 | `REPEAT 0 { MOVE }` | SemanticError | `SemanticError at line 1, col 1: REPEAT count must be between 1 and 1000, got 0` |
+| 23 | Szemantikai: MOVE 0 | `MOVE 0` | SemanticError | `SemanticError at line 1, col 1: MOVE steps must be between 1 and 100, got 0` |
+| 24 | Render: keret és irányfüggő robot | `render(0,0,"EAST")` | helyes keret+ikon | `helyes keret és irányfüggő robot ikon` |
+| 25 | Animátor: ANSI diff-render | frame váltás | csak módosult cellák | `csak a módosult cellák frissülnek` |
+| 26 | Animátor: Ctrl+C visszaállítás | `KeyboardInterrupt` | a terminál helyreáll | `terminál állapota helyreáll` |
+| 27 | Kitty scaler: méret mentés+visszaáll. | mock `kitten @ ls` | 14.5→22→14.5 | `14.5→22→14.5` |
+| 28 | Kitty scaler: nem elérhető | kitten=None | hibaüzenet nélkül kihagyja | `hibaüzenet nélkül kihagyja` |
+| 29 | Kitty scaler: ls nem adja a font_size-t | hiányos ls JSON | fallback: `0` | `fallback: 0` |
+| 30 | Határ: MOVE 100 | `MOVE 100` | SemanticCheck sikeres | `SemanticCheck sikeres` |
+| 31 | Határ: MOVE 101 | `MOVE 101` | SemanticError | `SemanticError at line 1, col 1: MOVE steps must be between 1 and 100, got 101` |
+| 32 | Határ: REPEAT 1000 | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | `SemanticCheck sikeres` |
+| 33 | Határ: REPEAT 1001 | `REPEAT 1001 { MOVE }` | SemanticError | `SemanticError at line 1, col 1: REPEAT count must be between 1 and 1000, got 1001` |
+| 34 | Beágyazás: 20 szint | 20 szintű beágyazás | elfogadja, nincs hiba | `nincs hiba` |
+| 35 | Beágyazás: 21 szint | 21-es beágyazás | SyntaxError | `SyntaxError: Maximum block nesting depth (20) exceeded` |
+| 36 | Lépéskorlát: 1000 STATUS | 1000 STATUS | lépéskorlát hiba nélkül | `1000 lépés végrehajtva, nincs execution step limit hiba` |
+| 37 | Lépéskorlát túllépése | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | `FAIL: Execution step limit (1000) exceeded` |
+| 38 | Műveletkorlát (üres REPEAT-ek) | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | `FAIL: Operation limit (100000) exceeded` |
+| 39 | Lexikális: Unicode-számjegy | `MOVE ²` | LexicalError col 6 | `LexicalError at line 1, col 6: Unexpected character '²'` |
+| 40 | Lexikális: önálló `/` | `/` | LexicalError | `LexicalError at line 1, col 1: Unexpected character '/'` |
+| 41 | Lexikális: kisbetűs kulcsszó | `move` | LexicalError | `LexicalError at line 1, col 1: Unknown identifier or keyword 'move'` |
+| 42 | IF AT_GOAL + ELSE | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | `FAIL, dir=SOUTH (ELSE ág futott)` |
+| 43 | IF NOT BLOCKED_AHEAD | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | `FAIL, (1,0), MOVE végrehajtva` |
+| 44 | BLOCKED_AHEAD a pálya szélén | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | `FAIL, dir=NORTH (BLOCKED_AHEAD a szélen)` |
+| 45 | load_map: hiányzó fejléc | ideiglenes fájl | MapError | `MapError: Map header must define WIDTH, HEIGHT, START, and GOAL.` |
+| 46 | load_map: hibás sorhossz | ideiglenes fájl | MapError | `MapError: Grid row 0 has length 5, expected 4.` |
+| 47 | load_map: hibás sorszám | ideiglenes fájl | MapError | `MapError: Expected 3 grid rows, found 2.` |
+| 48 | load_map: érvénytelen karakter | ideiglenes fájl | MapError | `MapError: Invalid map character 'X' at (1, 1).` |
+| 49 | load_map: START akadályon | ideiglenes fájl | MapError | `MapError: START position cannot be on an obstacle.` |
+| 50 | load_map: GOAL pályán kívül | ideiglenes fájl | MapError | `MapError: GOAL position is out of bounds.` |
+| 51 | load_map: érvénytelen irány | ideiglenes fájl | MapError | `MapError: Invalid START direction 'FOO'` |
+| 52 | format_ast kimenet | kis program | pontos AST szöveg | `az AST szöveg megegyezik a vártal` |
+| 53 | CLI: mars1 + solution1 | `main.main([...])` | visszatérési kód 0 | `visszatérési kód 0` |
+| 54 | CLI: mars2 + solution2 | `main.main([...])` | visszatérési kód 0 | `visszatérési kód 0` |
+| 55 | CLI: hibás solution2_1 | `main.main([...])` | visszatérési kód 1 + SyntaxError | `visszatérési kód 1 + SyntaxError at line 17, col 1: Expected 'LEFT' or 'RIGHT' after 'TURN', got 'MOVE'` |
 
 A tesztek futtatásához használd a következő parancsot: `python3 -m unittest discover -s tests -v`. Az eredmény: **mind az 55 teszt sikeresen lefutott (55/55).**
 

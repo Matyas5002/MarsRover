@@ -1,6 +1,9 @@
+import contextlib
 import io
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 
 from animator import (
@@ -15,13 +18,21 @@ from interpreter import (
     BORDER_CHAR,
     GOAL_CHAR,
     Interpreter,
+    MapError,
     ROBOT_CHARS,
     RoverMap,
+    RoverRuntimeError,
     SemanticChecker,
     SemanticError,
+    load_map,
 )
 from lexer import Lexer, LexicalError
-from parser import Parser, RoverSyntaxError
+from parser import Parser, RoverSyntaxError, format_ast
+
+import main
+
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def make_simple_map() -> RoverMap:
@@ -83,7 +94,7 @@ class TestMarsRoverValid(unittest.TestCase):
             MOVE
         }
         """
-        # At (0,1) facing SOUTH, (0,2) is '.', so ELSE runs -> (0,2)
+        # At (0,1) facing SOUTH, (0,2) is '_', so ELSE runs -> (0,2)
         res = run_program(src)
         self.assertFalse(res.success)
         self.assertEqual((res.final_x, res.final_y), (0, 2))
@@ -320,6 +331,183 @@ class TestMapRenderAndAnimator(unittest.TestCase):
                 ["kitten", "@", "set-font-size", "20"],
                 ["kitten", "@", "set-font-size", "0"],
             ],
+        )
+
+
+class TestBoundariesAndLimits(unittest.TestCase):
+    def test_30_semantic_move_100_ok(self):
+        SemanticChecker().check(Parser(Lexer("MOVE 100").tokenize()).parse())
+
+    def test_31_semantic_move_101_error(self):
+        with self.assertRaises(SemanticError):
+            SemanticChecker().check(Parser(Lexer("MOVE 101").tokenize()).parse())
+
+    def test_32_semantic_repeat_1000_ok(self):
+        SemanticChecker().check(Parser(Lexer("REPEAT 1000 { MOVE }").tokenize()).parse())
+
+    def test_33_semantic_repeat_1001_error(self):
+        with self.assertRaises(SemanticError):
+            SemanticChecker().check(Parser(Lexer("REPEAT 1001 { MOVE }").tokenize()).parse())
+
+    def test_34_nesting_depth_20_ok(self):
+        src = "REPEAT 1 { " * 20 + "MOVE" + " }" * 20
+        Parser(Lexer(src).tokenize()).parse()
+
+    def test_35_nesting_depth_21_error(self):
+        src = "REPEAT 1 { " * 21 + "MOVE" + " }" * 21
+        with self.assertRaises(RoverSyntaxError):
+            Parser(Lexer(src).tokenize()).parse()
+
+    def test_36_step_limit_repeat_status_no_error(self):
+        res = run_program("REPEAT 1000 { STATUS }")
+        self.assertEqual(res.steps_executed, 1000)
+
+    def test_37_step_limit_exceeded(self):
+        res = run_program("REPEAT 1000 { STATUS }\nSTATUS")
+        self.assertFalse(res.success)
+        self.assertIn("Execution step limit (1000) exceeded", res.reason)
+
+    def test_38_operation_limit(self):
+        src = "REPEAT 1000 { REPEAT 1000 { REPEAT 1000 { } } }"
+        res = run_program(src)
+        self.assertFalse(res.success)
+        self.assertIn("Operation limit", res.reason)
+
+
+class TestLexer(unittest.TestCase):
+    def test_39_lexical_unicode_digit(self):
+        with self.assertRaises(LexicalError) as ctx:
+            Lexer("MOVE ²").tokenize()
+        self.assertEqual(ctx.exception.line, 1)
+        self.assertEqual(ctx.exception.col, 6)
+
+    def test_40_lexical_slash_alone(self):
+        with self.assertRaises(LexicalError):
+            Lexer("/").tokenize()
+
+    def test_41_lexical_lowercase_keyword(self):
+        with self.assertRaises(LexicalError):
+            Lexer("move").tokenize()
+
+
+class TestIfNotCombos(unittest.TestCase):
+    def test_42_if_at_goal_with_else(self):
+        res = run_program("IF AT_GOAL { TURN LEFT } ELSE { TURN RIGHT }")
+        self.assertFalse(res.success)
+        self.assertEqual(res.final_dir, "SOUTH")
+
+    def test_43_if_not_blocked_ahead(self):
+        res = run_program("IF NOT BLOCKED_AHEAD { MOVE }")
+        self.assertFalse(res.success)
+        self.assertEqual((res.final_x, res.final_y), (1, 0))
+
+    def test_44_blocked_ahead_at_map_edge(self):
+        res = run_program("TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD { TURN RIGHT } ELSE { TURN LEFT }")
+        self.assertEqual(res.final_dir, "NORTH")
+
+
+class TestLoadMap(unittest.TestCase):
+    def _write_temp_map(self, content: str) -> str:
+        fd, path = tempfile.mkstemp(suffix=".map", dir=REPO_ROOT)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        return path
+
+    def _valid_map(self) -> str:
+        return (
+            "WIDTH 4\n"
+            "HEIGHT 3\n"
+            "START 0 0 EAST\n"
+            "GOAL 3 0\n"
+            "....\n"
+            "._#.\n"
+            "....\n"
+        )
+
+    def test_45_load_map_missing_header_field(self):
+        path = self._write_temp_map(self._valid_map().replace("\nGOAL 3 0\n", "\n"))
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_46_load_map_wrong_row_length(self):
+        content = self._valid_map().replace("....\n", ".....\n", 1)
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_47_load_map_wrong_row_count(self):
+        content = self._valid_map().rsplit("\n", 1)[0]
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_48_load_map_invalid_character(self):
+        content = self._valid_map().replace("._#.\n", "._X.\n", 1)
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_49_load_map_start_on_obstacle(self):
+        content = self._valid_map().replace("....\n", "#...\n", 1)
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_50_load_map_goal_out_of_bounds(self):
+        content = self._valid_map().replace("GOAL 3 0\n", "GOAL 5 0\n", 1)
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+    def test_51_load_map_invalid_start_direction(self):
+        content = self._valid_map().replace("START 0 0 EAST\n", "START 0 0 FOO\n", 1)
+        path = self._write_temp_map(content)
+        with self.assertRaises(MapError):
+            load_map(path)
+
+
+class TestFormatAst(unittest.TestCase):
+    def test_52_format_ast_repeat_if_else(self):
+        src = "REPEAT 2 {\n  MOVE\n  IF BLOCKED_AHEAD {\n    TURN LEFT\n  } ELSE {\n    TURN RIGHT\n  }\n}"
+        ast = Parser(Lexer(src).tokenize()).parse()
+        text = format_ast(ast)
+        expected = (
+            "Program\n"
+            "  Repeat(count=2)\n"
+            "    Move(steps=1)\n"
+            "    If(BLOCKED_AHEAD)\n"
+            "      Then:\n"
+            "        Turn(direction=LEFT)\n"
+            "      Else:\n"
+            "        Turn(direction=RIGHT)"
+        )
+        self.assertEqual(text, expected)
+
+
+class TestCLI(unittest.TestCase):
+    def _run_cli(self, map_name: str, solution_file: str):
+        out = io.StringIO()
+        err = io.StringIO()
+        map_path = os.path.join(REPO_ROOT, "maps", map_name)
+        sol_path = os.path.join(REPO_ROOT, "solutions", solution_file)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main.main([map_path, sol_path, "--no-anim", "--fast"])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_53_cli_mars1_solution1_returns_0(self):
+        code, _, _ = self._run_cli("mars1", "solution1.rover")
+        self.assertEqual(code, 0)
+
+    def test_54_cli_mars2_solution2_returns_0(self):
+        code, _, _ = self._run_cli("mars2", "solution2.rover")
+        self.assertEqual(code, 0)
+
+    def test_55_cli_mars2_solution2_1_returns_1(self):
+        code, _, err = self._run_cli("mars2", "solution2_1.rover")
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "SyntaxError at line 17, col 1: Expected 'LEFT' or 'RIGHT' after 'TURN', got 'MOVE'",
+            err,
         )
 
 

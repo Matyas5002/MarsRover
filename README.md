@@ -9,8 +9,6 @@ A **MarsRover** nyelv segítségével egy virtuális marsjárót lehet irányít
 ## 3. A nyelv kulcsszavai és tokenjei
 - **Kulcsszavak:** `MOVE`, `TURN`, `LEFT`, `RIGHT`, `REPEAT`, `IF`, `ELSE`, `STATUS`, `BLOCKED_AHEAD`, `AT_GOAL`, `NOT`
 - **Egyéb tokenek:** `NUMBER` (egész számok), `LBRACE` (`{`), `RBRACE` (`}`), `EOF`
-- **Megjegyzések és szóközök:** a `//` kezdetű sorvégi megjegyzéseket és a whitespace karaktereket a lexer figyelmen kívül hagyja.
-
 A lexer karakterenként halad végig a forráskódon. A szóközöket és az egyéb whitespace karaktereket, valamint a `//` jellel kezdődő sorvégi megjegyzéseket figyelmen kívül hagyja. A számjegyekből álló sorozatokat `NUMBER` tokenként, a betűvel vagy `_` karakterrel kezdődő karaktersorozatokat pedig azonosítóként ismeri fel. Ha egy azonosító nem szerepel a kulcsszavak listájában, lexikális hibát jelez (`Unknown identifier or keyword`). Szintén lexikális hiba keletkezik, ha egy számot közvetlenül betű vagy `_` karakter követ (`Invalid number literal starting with ...`). A lexer minden tokenhez nyilvántartja a sor- és oszlopszámot, így a hibaüzenetek pontosan meg tudják jelölni a hiba helyét (`LexicalError at line L, col C: ...`). További hibát okoz az is, ha a forráskódban nem megengedett karakter szerepel (`Unexpected character`).
 
 ## 4. A nyelv grammatikája (15 szabály)

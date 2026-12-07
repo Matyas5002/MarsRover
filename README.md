@@ -11,7 +11,7 @@ A **MarsRover** nyelv segítségével egy virtuális marsjárót lehet irányít
 - **Egyéb tokenek:** `NUMBER` (egész számok), `LBRACE` (`{`), `RBRACE` (`}`), `EOF`
 - **Megjegyzések és szóközök:** a `//` kezdetű sorvégi megjegyzéseket és a whitespace karaktereket a lexer figyelmen kívül hagyja.
 
-A lexer karakterenként végighalad a forráson. A whitespace karakterek (szóköz, tabulátor, carriage return, újsor) és a `//` kezdetű sorvégi megjegyzéseket kimaradja. Számsorozatot `NUMBER`-ként, betűvel vagy `_`-vel kezdődő szót azonosítóként reconhezik. Egy azonosító, amely nem szerepel a kulcsszovalistában, lexikális hiba (`Unknown identifier or keyword`), egy szám közvetlenül betűvel vagy `_`-val követett szám is lexikális hiba (`Invalid number literal starting with ...`). A lexer nyomon tartja a sor- és oszlopszámot, amelyet minden hibaüzenetben használ (`LexicalError at line L, col C: ...`). További hibaeset: ismeretlen karakter (`Unexpected character`).
+A lexer karakterenként halad végig a forráskódon. A szóközöket és az egyéb whitespace karaktereket, valamint a `//` jellel kezdődő sorvégi megjegyzéseket figyelmen kívül hagyja. A számjegyekből álló sorozatokat `NUMBER` tokenként, a betűvel vagy `_` karakterrel kezdődő karaktersorozatokat pedig azonosítóként ismeri fel. Ha egy azonosító nem szerepel a kulcsszavak listájában, lexikális hibát jelez (`Unknown identifier or keyword`). Szintén lexikális hiba keletkezik, ha egy számot közvetlenül betű vagy `_` karakter követ (`Invalid number literal starting with ...`). A lexer minden tokenhez nyilvántartja a sor- és oszlopszámot, így a hibaüzenetek pontosan meg tudják jelölni a hiba helyét (`LexicalError at line L, col C: ...`). További hibát okoz az is, ha a forráskódban nem megengedett karakter szerepel (`Unexpected character`).
 
 ## 4. A nyelv grammatikája (15 szabály)
 ```text
@@ -89,7 +89,9 @@ Kézzel írt, LL(1)-szerű **rekurzív leszálló elemző** (`parser.py`), amely
 Minden cella maximum 1 elemet tartalmaz.
 
 ## 6. Az AST felépítése és szerepe
-Az AST csomópontok (`ProgramNode`, `MoveNode`, `TurnNode`, `StatusNode`, `ConditionNode`, `RepeatNode`, `IfNode`) a program szerkezetét reprezentálják. A `--ast` kapcsolóval a fa kirajzolható. A `SemanticChecker` bejárja az AST csomópontjait, és érvényelje a MOVE lépésszámot, a REPEAT iteration számát és a blokkmélyességet; az `Interpreter` pedig bejárja az AST csomópontjait, módosítja a járó állapotát, és meghívja az `on_step` visszahívást minden végrehajtott lépésen.
+Az AST (absztrakt szintaxisfa) a program szerkezetét reprezentálja. Csomópontjai többek között a `ProgramNode`, `MoveNode`, `TurnNode`, `StatusNode`, `ConditionNode`, `RepeatNode` és `IfNode` osztályok példányai. A fa a `--ast` kapcsoló használatával jeleníthető meg.
+
+A `SemanticChecker` bejárja az AST csomópontjait, és ellenőrzi a program szemantikai szabályainak betartását, például a `MOVE` utasítás lépésszámát, a `REPEAT` ciklusok ismétlésszámát és a blokkok egymásba ágyazásának mélységét. Az `Interpreter` szintén az AST bejárásával hajtja végre a programot: frissíti a marsjáró állapotát, és minden végrehajtott lépésnél meghívja az `on_step` visszahívási függvényt.
 
 Példa AST a `mars1` megoldáshoz (`python3 main.py mars1 solutions/solution1.rover --ast --no-anim --fast`):
 
@@ -118,7 +120,11 @@ Program
 ```
 
 ## 7. Az interpreter és az animáció működése
-Az `Interpreter` (`interpreter.py`) nyomon követi a marsjáró pozícióját (`x`, `y`), irányát (`NORTH`, `EAST`, `SOUTH`, `WEST`) és a végrehajtott lépések számát (`steps_executed`, legfeljebb `MAX_EXECUTION_STEPS = 1000` lépés). Ez a korlát a végrehajtott lépések számára vonatkozik; nem véd közvetlenül a végtelen ciklusok ellen, mert a `REPEAT` iterációszám `MAX_REPEAT = 1000`-al van korlátozott. Az új `MAX_TOTAL_OPERATIONS = 100000` műveletkorlát minden végrehajtott utasításra, `REPEAT` iterációra és `IF` kiértékelésre érvényes, így a nagy számú beágyazott üres ciklus is leállítható. Sziklába (`#`), kráterbe (`O`) ütközés vagy pályaelhagyás esetén `RoverRuntimeError` keletkezik, ami `FAIL` eredménnyel zárul.
+Az `Interpreter` (`interpreter.py`) tartja nyilván a marsjáró aktuális pozícióját (`x`, `y`), haladási irányát (`NORTH`, `EAST`, `SOUTH`, `WEST`), valamint az eddig végrehajtott lépések számát (`steps_executed`). A végrehajtható lépések száma legfeljebb `MAX_EXECUTION_STEPS = 1000` lehet.
+
+Ez a korlátozás kizárólag a ténylegesen végrehajtott lépésekre vonatkozik, önmagában tehát nem akadályozza meg a végtelen ciklusok kialakulását. Ennek kezelésére a `REPEAT` utasítás ismétlésszáma is korlátozott (`MAX_REPEAT = 1000`). Emellett a `MAX_TOTAL_OPERATIONS = 100000` korlát az összes végrehajtott utasításra, ciklusismétlésre és `IF` feltételkiértékelésre egyaránt érvényes. Ez azt is megakadályozza, hogy a program nagyszámú, egymásba ágyazott, üres ciklussal túl sokáig fusson.
+
+Ha a marsjáró sziklának (`#`) vagy kráternek (`O`) ütközik, illetve elhagyja a pálya területét, `RoverRuntimeError` kivétel keletkezik, és a szimuláció `FAIL` eredménnyel zárul.
 
 A pályákon `_` jelöli az üres mezőket (megjelenítéskor szóközzé alakul). A keret és a sziklák Nerd Font ikonokkal jelennek meg, a robot iránya is ikonnal jelzett (`NORTH`/`EAST`/`SOUTH`/`WEST`). Interaktív terminálban az `animator.py` (`TerminalAnimator`) ANSI escape szekvenciákkal (alternatív képernyőpuffer, kurzor elrejtése, differenciális ANSI kirajzolás) jeleníti meg a marsjáró mozgását alapértelmezetten **4 FPS** sebességgel. `Ctrl+C` esetén is visszaállítja a terminál eredeti állapotát. Kitty terminálban a `KittyFontScaler` automatikusan növeli a betűméretet animáció közben, majd visszaállítja.
 
@@ -192,16 +198,16 @@ Bemenet: TURN LEFT
 RuntimeError at line 2, col 1: Rover left the map at (0, -1)
 ```
 
-A `solutions/solution2_1.rover` fájl egy céltudatosan hibás program, melyet a hibakezelés bemutatására használnak. Futása `python3 main.py mars2 solutions/solution2_1.rover --no-anim --fast` parancsra:
+A `solutions/solution2_1.rover` fájl szándékosan hibás programot tartalmaz. Ezt a fájlt a hibakezelés működésének bemutatására használjuk. A program a következő paranccsal futtatható: `python3 main.py mars2 solutions/solution2_1.rover --no-anim --fast`.
 
 ```text
 SyntaxError at line 17, col 1: Expected 'LEFT' or 'RIGHT' after 'TURN', got 'MOVE'
 ```
 
-(kilépési kód: 1). A hiba a `TURN` utasítás utáni tokennél (`MOVE`) jelentkezik, mert ottunderte egy irány (`LEFT` vagy `RIGHT`) kell lennie.
+A program hibás bemenet miatt leáll, a kilépési kódja `1`. A hiba a 17. sorban található `TURN` utasításnál jelentkezik. A `TURN` után kötelezően egy iránymegadásnak (`LEFT` vagy `RIGHT`) kell következnie, a programban azonban ehelyett egy `MOVE` utasítás szerepel.
 
 ## 10. Tesztesetek eredményei
-A `tests/test_mars_rover.py` fájlban **55 automatizált teszteset** található (`unittest`). A 24-29. tesztesetek az animátort és a kirajzolást covered, a 나머get a nyelvet és az interpretert tesztelik.
+A `tests/test_mars_rover.py` fájl összesen **55 automatizált tesztesetet** tartalmaz, amelyek az `unittest` keretrendszer segítségével futtathatók. A 24–29. tesztesetek az animáció és a terminálos megjelenítés működését ellenőrzik. A további tesztek a nyelv különböző elemeit, a lexikai, szintaktikai és szemantikai ellenőrzést, az interpretert, a pályák betöltését és a parancssori felület működését vizsgálják.
 
 | # | Leírás | Bemenet (összefoglaló) | Elvárt eredmény | Tényleges eredmény |
 |---|---|---|---|---|
@@ -234,34 +240,34 @@ A `tests/test_mars_rover.py` fájlban **55 automatizált teszteset** található
 | 27 | Kitty scaler: méret mentés+visszaáll. | mock `kitten @ ls` | 14.5→22→14.5 | OK |
 | 28 | Kitty scaler: nem elérhető | kitten=None | hibaüzenet nélkül kihagyja | OK |
 | 29 | Kitty scaler: ls nem adja a font_size-t | hiányos ls JSON | fallback: `0` | OK |
-| 30 | Szemantikai: MOVE 100 engedélyezett | `MOVE 100` | SemanticCheck sikeres | OK |
-| 31 | Szemantikai: MOVE 101 hiba | `MOVE 101` | SemanticError | OK |
-| 32 | Szemantikai: REPEAT 1000 engedélyezett | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | OK |
-| 33 | Szemantikai: REPEAT 1001 hiba | `REPEAT 1001 { MOVE }` | SemanticError | OK |
-| 34 | Blokkmélyesség 20 elfogadott | 21-es beágyazás | SyntaxError | OK |
-| 35 | Blokkmélyesség 21 hiba | 21-es beágyazás | SyntaxError | OK |
-| 36 | Lépéskorlát: `REPEAT 1000 { STATUS }` | 1000 STATUS | lépéskorlát hiba nélkül | OK |
-| 37 | Lépéskorlát túllépés | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | OK |
-| 38 | Műveletkorlát | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | OK |
-| 39 | Lexikális: Unicode számjegy | `MOVE ²` | LexicalError col 6 | OK |
-| 40 | Lexikális: `/` egyetlen karakter | `/` | LexicalError | OK |
-| 41 | Lexikális: kisbetűs kulcsszó | `move` | LexicalError | OK |
-| 42 | IF AT_GOAL + ELSE | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | OK |
-| 43 | IF NOT BLOCKED_AHEAD | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | OK |
-| 44 | BLOCKED_AHEAD a pályasarlón | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | OK |
-| 45 | load_map: hiányzó fejlécmező | ideiglenes fájl | MapError | OK |
-| 46 | load_map: hibás sorhossz | ideiglenes fájl | MapError | OK |
-| 47 | load_map: hibás sor darabszám | ideiglenes fájl | MapError | OK |
-| 48 | load_map: érvénytelen karakter | ideiglenes fájl | MapError | OK |
-| 49 | load_map: START akadályon | ideiglenes fájl | MapError | OK |
-| 50 | load_map: GOAL a pályán kívül | ideiglenes fájl | MapError | OK |
-| 51 | load_map: érvénytelen START irány | ideiglenes fájl | MapError | OK |
-| 52 | format_ast: REPEAT + IF/ELSE | kis program | pontos AST szöveg | OK |
-| 53 | CLI: mars1 + solution1 | `main.main([...])` | visszatérési kód 0 | OK |
-| 54 | CLI: mars2 + solution2 | `main.main([...])` | visszatérési kód 0 | OK |
-| 55 | CLI: mars2 + solution2_1 | `main.main([...])` | visszatérési kód 1 + SyntaxError | OK |
+| 30 | Szemantikai ellenőrzés: a `MOVE 100` elfogadása | `MOVE 100` | SemanticCheck sikeres | OK |
+| 31 | Szemantikai ellenőrzés: a `MOVE 101` elutasítása | `MOVE 101` | SemanticError | OK |
+| 32 | Szemantikai ellenőrzés: a `REPEAT 1000` elfogadása | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | OK |
+| 33 | Szemantikai ellenőrzés: a `REPEAT 1001` elutasítása | `REPEAT 1001 { MOVE }` | SemanticError | OK |
+| 34 | A 20-as blokkmélységi korlát ellenőrzése | 21-es beágyazás | SyntaxError | OK |
+| 35 | A blokkmélységi korlát túllépésének ellenőrzése | 21-es beágyazás | SyntaxError | OK |
+| 36 | Lépéskorlát: 1000 `STATUS` utasítás végrehajtása | 1000 STATUS | lépéskorlát hiba nélkül | OK |
+| 37 | A végrehajtási lépéskorlát túllépésének ellenőrzése | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | OK |
+| 38 | A teljes műveletszám korlátozásának ellenőrzése | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | OK |
+| 39 | Lexikális hiba: Unicode-számjegy kezelése | `MOVE ²` | LexicalError col 6 | OK |
+| 40 | Lexikális hiba: önálló `/` karakter | `/` | LexicalError | OK |
+| 41 | Lexikális hiba: kisbetűvel írt kulcsszó | `move` | LexicalError | OK |
+| 42 | `IF AT_GOAL` feltétel vizsgálata `ELSE` ággal | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | OK |
+| 43 | `IF NOT BLOCKED_AHEAD` feltétel vizsgálata | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | OK |
+| 44 | A `BLOCKED_AHEAD` érzékelő működése a pálya szélén | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | OK |
+| 45 | `load_map`: hiányzó fejlécadat kezelése | ideiglenes fájl | MapError | OK |
+| 46 | `load_map`: hibás sorhossz kezelése | ideiglenes fájl | MapError | OK |
+| 47 | `load_map`: hibás sorszám kezelése | ideiglenes fájl | MapError | OK |
+| 48 | `load_map`: érvénytelen karakter felismerése | ideiglenes fájl | MapError | OK |
+| 49 | `load_map`: a kezdőpozíció akadályra esik | ideiglenes fájl | MapError | OK |
+| 50 | `load_map`: a célpozíció a pályán kívül található | ideiglenes fájl | MapError | OK |
+| 51 | `load_map`: érvénytelen kezdőirány kezelése | ideiglenes fájl | MapError | OK |
+| 52 | `format_ast`: a `REPEAT` és az `IF/ELSE` szerkezetek megjelenítése | kis program | pontos AST szöveg | OK |
+| 53 | CLI: a mars1 pálya és az első megoldás futtatása | `main.main([...])` | visszatérési kód 0 | OK |
+| 54 | CLI: a mars2 pálya és a második megoldás futtatása | `main.main([...])` | visszatérési kód 0 | OK |
+| 55 | CLI: hibás megoldás futtatása és a szintaktikai hiba kezelése | `main.main([...])` | visszatérési kód 1 + SyntaxError | OK |
 
-Futtatás: `python3 -m unittest discover -s tests -v` → **55/55 sikeres**
+A tesztek futtatásához használd a következő parancsot: `python3 -m unittest discover -s tests -v`. Az eredmény: **mind az 55 teszt sikeresen lefutott (55/55).**
 
 ## 11. A futtatás pontos módja
 - Program futtatása (4 FPS animációval): `python3 main.py mars1 solutions/solution1.rover`

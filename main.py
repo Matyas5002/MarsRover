@@ -12,10 +12,7 @@ from parser import Parser, RoverSyntaxError, format_ast
 def resolve_map_path(map_arg: str) -> str:
     if os.path.isfile(map_arg):
         return map_arg
-    candidate = os.path.join("maps", map_arg)
-    if os.path.isfile(candidate):
-        return candidate
-    return candidate
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "maps", map_arg)
 
 
 def _think(delay: float) -> None:

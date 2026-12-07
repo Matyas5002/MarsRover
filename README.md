@@ -39,7 +39,7 @@ Kézzel írt, LL(1)-szerű **rekurzív leszálló elemző** (`parser.py`), amely
 
 #### 5.1. FIRST and FOLLOW Sets
 
-Let `STMT_START = {MOVE, TURN, REPEAT, IF, STATUS}`.
+`STMT_START = {MOVE, TURN, REPEAT, IF, STATUS}`.
 
 | Non-terminal | FIRST | FOLLOW |
 |---|---|---|

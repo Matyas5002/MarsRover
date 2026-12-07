@@ -239,32 +239,32 @@ A `tests/test_mars_rover.py` fájl összesen **55 automatizált tesztesetet** ta
 | 27 | Kitty scaler: méret mentés+visszaáll. | mock `kitten @ ls` | 14.5→22→14.5 | OK |
 | 28 | Kitty scaler: nem elérhető | kitten=None | hibaüzenet nélkül kihagyja | OK |
 | 29 | Kitty scaler: ls nem adja a font_size-t | hiányos ls JSON | fallback: `0` | OK |
-| 30 | Szemantikai ellenőrzés: a `MOVE 100` elfogadása | `MOVE 100` | SemanticCheck sikeres | OK |
-| 31 | Szemantikai ellenőrzés: a `MOVE 101` elutasítása | `MOVE 101` | SemanticError | OK |
-| 32 | Szemantikai ellenőrzés: a `REPEAT 1000` elfogadása | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | OK |
-| 33 | Szemantikai ellenőrzés: a `REPEAT 1001` elutasítása | `REPEAT 1001 { MOVE }` | SemanticError | OK |
-| 34 | A 20-as blokkmélységi korlát ellenőrzése | 21-es beágyazás | SyntaxError | OK |
-| 35 | A blokkmélységi korlát túllépésének ellenőrzése | 21-es beágyazás | SyntaxError | OK |
-| 36 | Lépéskorlát: 1000 `STATUS` utasítás végrehajtása | 1000 STATUS | lépéskorlát hiba nélkül | OK |
-| 37 | A végrehajtási lépéskorlát túllépésének ellenőrzése | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | OK |
-| 38 | A teljes műveletszám korlátozásának ellenőrzése | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | OK |
-| 39 | Lexikális hiba: Unicode-számjegy kezelése | `MOVE ²` | LexicalError col 6 | OK |
-| 40 | Lexikális hiba: önálló `/` karakter | `/` | LexicalError | OK |
-| 41 | Lexikális hiba: kisbetűvel írt kulcsszó | `move` | LexicalError | OK |
-| 42 | `IF AT_GOAL` feltétel vizsgálata `ELSE` ággal | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | OK |
-| 43 | `IF NOT BLOCKED_AHEAD` feltétel vizsgálata | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | OK |
-| 44 | A `BLOCKED_AHEAD` érzékelő működése a pálya szélén | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | OK |
-| 45 | `load_map`: hiányzó fejlécadat kezelése | ideiglenes fájl | MapError | OK |
-| 46 | `load_map`: hibás sorhossz kezelése | ideiglenes fájl | MapError | OK |
-| 47 | `load_map`: hibás sorszám kezelése | ideiglenes fájl | MapError | OK |
-| 48 | `load_map`: érvénytelen karakter felismerése | ideiglenes fájl | MapError | OK |
-| 49 | `load_map`: a kezdőpozíció akadályra esik | ideiglenes fájl | MapError | OK |
-| 50 | `load_map`: a célpozíció a pályán kívül található | ideiglenes fájl | MapError | OK |
-| 51 | `load_map`: érvénytelen kezdőirány kezelése | ideiglenes fájl | MapError | OK |
-| 52 | `format_ast`: a `REPEAT` és az `IF/ELSE` szerkezetek megjelenítése | kis program | pontos AST szöveg | OK |
-| 53 | CLI: a mars1 pálya és az első megoldás futtatása | `main.main([...])` | visszatérési kód 0 | OK |
-| 54 | CLI: a mars2 pálya és a második megoldás futtatása | `main.main([...])` | visszatérési kód 0 | OK |
-| 55 | CLI: hibás megoldás futtatása és a szintaktikai hiba kezelése | `main.main([...])` | visszatérési kód 1 + SyntaxError | OK |
+| 30 | Határ: MOVE 100 | `MOVE 100` | SemanticCheck sikeres | OK |
+| 31 | Határ: MOVE 101 | `MOVE 101` | SemanticError | OK |
+| 32 | Határ: REPEAT 1000 | `REPEAT 1000 { MOVE }` | SemanticCheck sikeres | OK |
+| 33 | Határ: REPEAT 1001 | `REPEAT 1001 { MOVE }` | SemanticError | OK |
+| 34 | Beágyazás: 20 szint | 20 szintű beágyazás | elfogadja, nincs hiba | OK |
+| 35 | Beágyazás: 21 szint | 21-es beágyazás | SyntaxError | OK |
+| 36 | Lépéskorlát: 1000 STATUS | 1000 STATUS | lépéskorlát hiba nélkül | OK |
+| 37 | Lépéskorlát túllépése | `REPEAT 1000 { STATUS }\nSTATUS` | FAIL + "Execution step limit (1000) exceeded" | OK |
+| 38 | Műveletkorlát (üres REPEAT-ek) | 3-szor 1000-es üres REPEAT | FAIL + "Operation limit" | OK |
+| 39 | Lexikális: Unicode-számjegy | `MOVE ²` | LexicalError col 6 | OK |
+| 40 | Lexikális: önálló `/` | `/` | LexicalError | OK |
+| 41 | Lexikális: kisbetűs kulcsszó | `move` | LexicalError | OK |
+| 42 | IF AT_GOAL + ELSE | `IF AT_GOAL {...} ELSE {...}` | ELSE ág fut | OK |
+| 43 | IF NOT BLOCKED_AHEAD | `IF NOT BLOCKED_AHEAD { MOVE }` | mozgás történik | OK |
+| 44 | BLOCKED_AHEAD a pálya szélén | `TURN LEFT\nTURN LEFT\nIF BLOCKED_AHEAD {...}` | NORTH irány | OK |
+| 45 | load_map: hiányzó fejléc | ideiglenes fájl | MapError | OK |
+| 46 | load_map: hibás sorhossz | ideiglenes fájl | MapError | OK |
+| 47 | load_map: hibás sorszám | ideiglenes fájl | MapError | OK |
+| 48 | load_map: érvénytelen karakter | ideiglenes fájl | MapError | OK |
+| 49 | load_map: START akadályon | ideiglenes fájl | MapError | OK |
+| 50 | load_map: GOAL pályán kívül | ideiglenes fájl | MapError | OK |
+| 51 | load_map: érvénytelen irány | ideiglenes fájl | MapError | OK |
+| 52 | format_ast kimenet | kis program | pontos AST szöveg | OK |
+| 53 | CLI: mars1 + solution1 | `main.main([...])` | visszatérési kód 0 | OK |
+| 54 | CLI: mars2 + solution2 | `main.main([...])` | visszatérési kód 0 | OK |
+| 55 | CLI: hibás solution2_1 | `main.main([...])` | visszatérési kód 1 + SyntaxError | OK |
 
 A tesztek futtatásához használd a következő parancsot: `python3 -m unittest discover -s tests -v`. Az eredmény: **mind az 55 teszt sikeresen lefutott (55/55).**
 
